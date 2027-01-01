@@ -69,7 +69,7 @@ main>section{flex:1;overflow-y:auto;padding:16px max(16px,2vw) 32px}
 </style>
 <main>
 <section id="sell"><div id="shelf"><div id="hot"></div>
-<div class="bar" id="chips"><span id="cs"></span><input id="find" type="search" placeholder="品番・書名で検索" aria-label="品番・書名で検索" autocomplete="off"></div>
+<div class="bar" id="chips"><span id="cs"></span><input id="find" type="search" placeholder="品番・商品名で検索" aria-label="品番・商品名で検索" autocomplete="off"></div>
 <div id="grid"></div></div>
 <aside id="cart" aria-label="会計"><div id="lines"></div><div id="pay"></div></aside></section>
 <style>
@@ -94,6 +94,7 @@ dialog form{display:grid;gap:14px}dialog p{white-space:pre-line}dialog label{dis
 {
 const KEY='model8.regi.v1',$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const yen=n=>(n<0?'−':'')+'¥'+Math.abs(n).toLocaleString('ja-JP'),DEN=[10000,5000,1000,500,100,50,10,1];
+const UNITS=['冊','点','個','枚','本'],unit=()=>S.event.unit||'冊';
 const TABS=[['sell','会計'],['stock','在庫'],['log','履歴'],['stats','集計'],['cash','現金'],['set','設定']];
 const blank=()=>({app:'model8-regi',v:1,event:{name:'即売会レジ'},products:[],sales:[],cash:{open:{},close:{}}});
 let S=blank(),cart=[],tender=null,gift=false,last=null,tab='sell',cat='すべて',since=0,standalone=false;
@@ -116,9 +117,9 @@ const sumDen=o=>DEN.reduce((a,d)=>a+d*(o[d]||0),0);
 /* ---- 部品 ---- */
 let tt;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)}
 function ask({title,text='',ok='OK',danger,fields=[],no='やめる'}){return new Promise(res=>{const d=$('dlg');
- d.innerHTML=`<form method="dialog"><h2>${E(title)}</h2>${text?`<p>${E(text)}</p>`:''}${fields.map(f=>f.type==='checkbox'?`<label class="c"><input type="checkbox" id="f-${f.id}" ${f.value?'checked':''}>${E(f.label)}</label>`:f.options?`<label>${E(f.label)}<select id="f-${f.id}">${f.options.map(o=>`<option ${o===f.value?'selected':''}>${E(o)}</option>`).join('')}</select></label>`:`<label>${E(f.label)}<input id="f-${f.id}" type="${f.type||'text'}" ${f.type==='number'?'min="0" step="1" inputmode="numeric"':''} ${f.need?'required':''} ${f.ro?'readonly':''} value="${E(f.value)}"></label>`).join('')}<div class="two"><button type="button" id="d-no">${no}</button><button class="${danger?'del':'main'}" id="d-ok">${E(ok)}</button></div></form>`;
+ d.innerHTML=`<form method="dialog"><h2>${E(title)}</h2>${text?`<p>${E(text)}</p>`:''}${fields.map(f=>f.type==='checkbox'?`<label class="c"><input type="checkbox" id="f-${f.id}" ${f.value?'checked':''}>${E(f.label)}</label>`:f.options?`<label>${E(f.label)}<select id="f-${f.id}">${f.options.map(o=>`<option ${o===f.value?'selected':''}>${E(o)}</option>`).join('')}</select></label>`:`<label>${E(f.label)}<input id="f-${f.id}" type="${f.type||'text'}" ${f.type==='number'?'min="0" step="1" inputmode="numeric"':''} ${f.need?'required':''} ${f.ro?'readonly':''} value="${E(f.value)}"></label>`).join('')}<div class="two">${no?`<button type="button" id="d-no">${no}</button>`:''}<button class="${danger?'del':'main'}" id="d-ok">${E(ok)}</button></div></form>`;
  let v=null;d.querySelector('form').onsubmit=()=>{v=Object.fromEntries(fields.map(f=>{const e=$('f-'+f.id);return[f.id,f.type==='checkbox'?e.checked:f.type==='number'?Math.max(0,Math.round(+e.value||0)):e.value.trim()]}))};
- $('d-no').onclick=()=>d.close();d.onclose=()=>res(v);d.showModal()})}
+ if(no)$('d-no').onclick=()=>d.close();d.onclose=()=>res(v);d.showModal()})}
 async function give(name,text,type){const data=new Blob([text],{type});
  try{if(window.claude?.use){const dl=await claude.use('downloads');if(!dl){toast('この画面ではファイル保存を使えません');return false}await dl.save({filename:name,data});return true}
  const f=new File([data],name,{type}),pad=navigator.maxTouchPoints>1&&/Mac|iPad|iPhone/.test(navigator.userAgent);
@@ -142,25 +143,25 @@ function shelf(){const m=sold(),q=norm($('find').value);
  $('hot').innerHTML=S.products.filter(p=>p.hot).map(p=>tile(p,m)).join('');
  $('cs').innerHTML=['すべて',...new Set(S.products.map(p=>p.cat))].map(c=>`<button data-cat="${E(c)}" aria-pressed="${c===cat}">${E(c)}</button>`).join(' ');
  const l=S.products.filter(p=>(q||!p.hot)&&(cat==='すべて'||p.cat===cat)&&(!q||norm(p.code+p.name).includes(q)));
- $('grid').innerHTML=l.length?l.map(p=>tile(p,m)).join(''):S.products.length?'<p class="sub">該当する商品がありません</p>':'<div><h2>商品がまだありません</h2><p>「設定」で商品CSV、控え、またはテストデータを読み込んでください。</p><p><button class="main" data-tab="set">設定を開く</button></p></div>'}
+ $('grid').innerHTML=l.length?l.map(p=>tile(p,m)).join(''):S.products.length?'<p class="sub">該当する商品がありません</p>':'<div style="grid-column:1/-1"><h2>商品がまだありません</h2><p>「設定」の「控えを読み込む」で、準備ツールで作ったレジ用ファイルを開いてください。<br>商品CSVは「在庫」から取り込めます。</p><p><button class="main" data-tab="set">設定を開く</button></p></div>'}
 function side(){const t=total(),q=cart.reduce((a,i)=>a+i.qty,0),short=tender!=null&&tender<t;
- $('lines').innerHTML=cart.length?cart.map((i,x)=>`<div class="l"><p><b>${E(i.code)}</b> ${i.kind==='sample'?'<span class="tag">見本</span>':''}<br>${E(prod(i.code)?.name)}<br>${yen(i.price)}</p><div class="q"><button data-q="${x}" data-d="-1" aria-label="${E(i.code)}を1冊減らす">−</button><span>${i.qty}</span><button data-q="${x}" data-d="1" aria-label="${E(i.code)}を1冊増やす">＋</button></div></div>`).join(''):last?`<div class="last">会計 No.${last.no} を記録しました<br>お釣り<strong>${yen(last.tender==null?0:last.tender-last.total)}</strong><button class="del" data-void="${E(last.id)}">この会計を取り消す</button></div>`:'<p class="sub" style="padding:18px 0">商品をタップすると、ここに入ります。</p>';
- $('pay').innerHTML=`<div class="sum"><span>合計 ${q}冊</span><strong>${yen(t)}</strong></div>`+(cart.length&&!gift?`<div id="ten"><button data-ten="${t}" aria-pressed="${tender===t}">ちょうど</button>${quick(t).map(v=>`<button data-ten="${v}" aria-pressed="${tender===v}">${yen(v)}</button>`).join('')}<button data-pad="1">金額入力</button></div><div class="sum chg"><span>${tender==null?'お預かり 未入力':'お預かり '+yen(tender)}<br>お釣り</span><strong>${tender==null||short?'—':yen(tender-t)}</strong></div>`:'')+
+ $('lines').innerHTML=cart.length?cart.map((i,x)=>`<div class="l"><p><b>${E(i.code)}</b> ${i.kind==='sample'?'<span class="tag">見本</span>':''}<br>${E(prod(i.code)?.name)}<br>${yen(i.price)}</p><div class="q"><button data-q="${x}" data-d="-1" aria-label="${E(i.code)}を1${unit()}減らす">−</button><span>${i.qty}</span><button data-q="${x}" data-d="1" aria-label="${E(i.code)}を1${unit()}増やす">＋</button></div></div>`).join(''):last?`<div class="last">会計 No.${last.no} を記録しました<br>お釣り<strong>${yen(last.tender==null?0:last.tender-last.total)}</strong><button class="del" data-void="${E(last.id)}">この会計を取り消す</button></div>`:'<p class="sub" style="padding:18px 0">商品をタップすると、ここに入ります。</p>';
+ $('pay').innerHTML=`<div class="sum"><span>合計 ${q}${E(unit())}</span><strong>${yen(t)}</strong></div>`+(cart.length&&!gift?`<div id="ten"><button data-ten="${t}" aria-pressed="${tender===t}">ちょうど</button>${quick(t).map(v=>`<button data-ten="${v}" aria-pressed="${tender===v}">${yen(v)}</button>`).join('')}<button data-pad="1">金額入力</button></div><div class="sum chg"><span>${tender==null?'お預かり 未入力':'お預かり '+yen(tender)}<br>お釣り</span><strong>${tender==null||short?'—':yen(tender-t)}</strong></div>`:'')+
  `<button class="main" id="go" ${!cart.length||short?'disabled':''}>${!cart.length?'商品を選んでください':short?`あと ${yen(t-tender)} 不足`:gift?'0円で記録する':tender==null?'ちょうどで会計する':'会計を確定する'}</button>`+(cart.length?`<div class="two"><button data-clear="1">すべて消す</button><button data-gift="1" aria-pressed="${gift}">${gift?'有償に戻す':'献本・持ち帰り'}</button></div>`:'')}
 const items=s=>s.items.map(i=>`${E(i.code)}${i.kind==='sample'?' <span class="tag">見本</span>':''} ×${i.qty}`).join('、');
 const tm=s=>{const d=new Date(s.ts);return s.hourOnly?d.getHours()+'時台':d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 const V={
 sell(){shelf();side()},
-stock(){const m=sold();$('stock').innerHTML=`<div class="top"><h2>在庫</h2><button data-act="csvin">商品CSVを取り込む</button><button data-act="csvout">在庫CSVを書き出す</button><button class="main" data-edit="">商品を追加</button><button class="del" data-act="clear">商品をすべて消す</button></div><div class="scroll"><table><thead><tr><th>品番</th><th>書名</th><th class="r">定価</th><th class="r">新品 残／持込</th><th class="r">見本 残／持込</th><th></th></tr></thead><tbody>${S.products.map(p=>{const a=p.new-(m[p.code+'|new']||0),b=p.sample-(m[p.code+'|sample']||0);return `<tr><td><b>${E(p.code)}</b></td><td>${E(p.name)}${p.hot?' <span class="tag">新刊</span>':''}</td><td class="r">${yen(p.price)}</td><td class="r"><b class="${a<0?'ng':''}">${a}</b>／${p.new}</td><td class="r"><b class="${b<0?'ng':''}">${b}</b>／${p.sample}</td><td><button data-edit="${E(p.code)}">編集</button></td></tr>`}).join('')}</tbody></table></div>`},
+stock(){const m=sold();$('stock').innerHTML=`<div class="top"><h2>在庫</h2><button data-act="csvin">商品CSVを取り込む</button><button data-act="csvout">在庫CSVを書き出す</button><button class="main" data-edit="">商品を追加</button><button class="del" data-act="clear">商品をすべて消す</button></div><div class="scroll"><table><thead><tr><th>品番</th><th>商品名</th><th class="r">定価</th><th class="r">新品 残／持込</th><th class="r">見本 残／持込</th><th></th></tr></thead><tbody>${S.products.map(p=>{const a=p.new-(m[p.code+'|new']||0),b=p.sample-(m[p.code+'|sample']||0);return `<tr><td><b>${E(p.code)}</b></td><td>${E(p.name)}${p.hot?' <span class="tag">新刊</span>':''}</td><td class="r">${yen(p.price)}</td><td class="r"><b class="${a<0?'ng':''}">${a}</b>／${p.new}</td><td class="r"><b class="${b<0?'ng':''}">${b}</b>／${p.sample}</td><td><button data-edit="${E(p.code)}">編集</button></td></tr>`}).join('')}</tbody></table></div>`},
 log(){$('log').innerHTML=`<div class="top"><h2>会計履歴</h2><button data-act="logout">履歴CSVを書き出す</button></div>${S.sales.length?`<div class="scroll"><table><thead><tr><th>No.</th><th>時刻</th><th>内容</th><th class="r">合計</th><th class="r">お預かり</th><th></th></tr></thead><tbody>${[...S.sales].reverse().map(s=>`<tr class="${s.void?'void':''}"><td>${s.no}</td><td>${tm(s)}</td><td>${items(s)}</td><td class="r">${s.gift?'献本等':yen(s.total)}</td><td class="r">${s.tender==null?'—':yen(s.tender)}</td><td>${s.void?`<button data-unvoid="${E(s.id)}">取消を戻す</button>`:`<button class="del" data-void="${E(s.id)}">取消</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sub">まだ会計がありません。</p>'}`},
 stats(){const L=live().filter(s=>!s.gift),tot=L.reduce((a,s)=>a+s.total,0),n=L.reduce((a,s)=>a+books(s),0),m=sold(),all=Object.values(m).reduce((a,b)=>a+b,0),bring=S.products.reduce((a,p)=>a+p.new+p.sample,0),H={},P={};
  for(const s of L){const h=new Date(s.ts).getHours();H[h]??=[0,0];H[h][0]+=books(s);H[h][1]+=s.total;for(const i of s.items){P[i.code]??=[0,0];P[i.code][0]+=i.qty;P[i.code][1]+=i.qty*i.price}}
  const hs=Object.keys(H).map(Number),rows=hs.length?Array.from({length:Math.max(...hs)-Math.min(...hs)+1},(_,i)=>Math.min(...hs)+i):[],mh=Math.max(1,...Object.values(H).map(x=>x[0])),R=Object.entries(P).sort((a,b)=>b[1][0]-a[1][0]),mp=R[0]?.[1][0]||1;
- $('stats').innerHTML=`<div class="top"><h2>集計</h2><button data-act="csvout">商品別CSVを書き出す</button></div><div class="kpi"><div>売上<strong>${yen(tot)}</strong></div><div>販売冊数<strong>${n}冊</strong></div><div>会計件数<strong>${L.length}件</strong></div><div>残数（見本を含む）<strong>${bring-all}冊</strong></div></div>${n?`<div class="cols"><div><h2>時間帯別の冊数</h2>${rows.map(h=>{const x=H[h]||[0,0];return `<div class="b"><span>${h}時台</span><i style="width:${x[0]/mh*100}%"></i><span class="r">${x[0]}冊<br><small>${yen(x[1])}</small></span></div>`}).join('')}</div><div><h2>商品別の冊数</h2>${R.map(([c,x])=>`<div class="b p"><span><b>${E(c)}</b> ${E(prod(c)?.name)}</span><i style="width:${x[0]/mp*100}%"></i><span class="r">${x[0]}冊</span></div>`).join('')}</div></div>`:'<p class="sub">会計を記録すると、時間帯別と商品別の冊数が出ます。</p>'}`},
+ $('stats').innerHTML=`<div class="top"><h2>集計</h2><button data-act="csvout">商品別CSVを書き出す</button></div><div class="kpi"><div>売上<strong>${yen(tot)}</strong></div><div>販売数<strong>${n}${E(unit())}</strong></div><div>会計件数<strong>${L.length}件</strong></div><div>残数（見本を含む）<strong>${bring-all}${E(unit())}</strong></div></div>${n?`<div class="cols"><div><h2>時間帯別の販売数</h2>${rows.map(h=>{const x=H[h]||[0,0];return `<div class="b"><span>${h}時台</span><i style="width:${x[0]/mh*100}%"></i><span class="r">${x[0]}${E(unit())}<br><small>${yen(x[1])}</small></span></div>`}).join('')}</div><div><h2>商品別の販売数</h2>${R.map(([c,x])=>`<div class="b p"><span><b>${E(c)}</b> ${E(prod(c)?.name)}</span><i style="width:${x[0]/mp*100}%"></i><span class="r">${x[0]}${E(unit())}</span></div>`).join('')}</div></div>`:'<p class="sub">会計を記録すると、時間帯別と商品別の販売数が出ます。</p>'}`},
 cash(){const f=k=>`<div><h2>${k==='open'?'開始前':'終了後'}</h2><table class="cash"><tbody>${DEN.map(d=>`<tr><td>${d.toLocaleString()}円</td><td><input id="c-${k}-${d}" data-cash="${k}" data-den="${d}" type="number" min="0" inputmode="numeric" value="${S.cash[k][d]||''}" aria-label="${k==='open'?'開始前':'終了後'} ${d}円の枚数"> 枚</td><td class="r" id="s-${k}-${d}"></td></tr>`).join('')}<tr><td colspan="2"><b>合計</b></td><td class="r"><b id="s-${k}"></b></td></tr></tbody></table></div>`;
  $('cash').innerHTML=`<div class="top"><h2>レジ現金の確認</h2></div><div id="cr" style="margin-bottom:20px"></div><div class="cols">${f('open')}${f('close')}</div>`;cashSum()},
-set(){$('set').innerHTML=`<div class="set"><h2>このイベント</h2><p class="sub">商品 ${S.products.length}点、会計 ${S.sales.length}件。次のイベントを始めると、会計と現金を空にします。商品は引き継ぐか消すかを選べます。</p><div><button data-act="next">新しいイベントを始める</button><button data-act="rename">イベント名を変える</button></div></div>
-<div class="set"><h2>控えとサブ機への引き継ぎ</h2><p class="sub">控えには商品、在庫、会計、現金のすべてが入ります。サブ機で読み込むと、同じ状態から続けられます。</p><div><button data-act="backup">控えを保存</button><button data-act="restore">控えを読み込む</button></div></div>
+set(){$('set').innerHTML=`<div class="set"><h2>このイベント</h2><p class="sub">商品 ${S.products.length}点、会計 ${S.sales.length}件。次のイベントを始めると、会計と現金を空にします。商品は引き継ぐか消すかを選べます。</p><div><button data-act="next">新しいイベントを始める</button><button data-act="rename">イベント名・単位を変える</button></div></div>
+<div class="set"><h2>控えとサブ機への引き継ぎ</h2><p class="sub">控えには商品、在庫、会計、現金のすべてが入ります。サブ機で読み込むと、同じ状態から続けられます。準備ツールで作ったレジ用ファイルも「控えを読み込む」で開きます。</p><div><button data-act="backup">控えを保存</button><button data-act="restore">控えを読み込む</button></div></div>
 <div class="set"><h2>C108のデータで試す</h2><p class="sub">開場前の在庫から会計を練習するか、終了後の記録で集計を確かめます。</p><div><button data-act="t0">開場前から練習する</button><button data-act="t1">終了後の記録を見る</button></div></div>
 <div class="set"><h2>オフライン対応</h2><p id="off">${E(offText)}</p></div>`}};
 let offText='確認中です。';
@@ -181,34 +182,55 @@ function pad(){const d=$('dlg');let v='';const t=total();d.innerHTML=`<div style
  d.onclose=null;d.querySelector('.pad').onclick=e=>{const k=e.target.dataset.k;if(!k)return;v=k==='⌫'?v.slice(0,-1):(v+k).replace(/^0+/,'').slice(0,6);$('pv').textContent=yen(+v||0)};
  $('p-no').onclick=()=>d.close();$('p-ok').onclick=()=>{if(v){tender=+v;save();side()}d.close()};d.showModal()}
 async function edit(code){const p=prod(code)||{code:'',name:'',cat:'特番',price:2090,sprice:1900,new:0,sample:0,hot:true},isNew=!prod(code);
- const v=await ask({title:isNew?'商品を追加':`${code} を編集`,ok:'保存する',fields:[{id:'code',label:'品番',value:p.code,need:1,ro:!isNew},{id:'name',label:'書名',value:p.name,need:1},{id:'cat',label:'区分',options:[...new Set(['一般','特番',...S.products.map(x=>x.cat)])],value:p.cat},{id:'price',label:'定価（税込・円）',type:'number',value:p.price},{id:'sprice',label:'見本の販売価格（円）',type:'number',value:p.sprice},{id:'new',label:'新品の持込数（途中で追加した分も含む）',type:'number',value:p.new},{id:'sample',label:'見本の持込数',type:'number',value:p.sample},{id:'hot',label:'新刊として大きく表示する',type:'checkbox',value:p.hot}]});
+ const v=await ask({title:isNew?'商品を追加':`${code} を編集`,ok:'保存する',fields:[{id:'code',label:'品番',value:p.code,need:1,ro:!isNew},{id:'name',label:'商品名',value:p.name,need:1},{id:'cat',label:'区分',options:[...new Set(['一般','特番',...S.products.map(x=>x.cat)])],value:p.cat},{id:'price',label:'定価（税込・円）',type:'number',value:p.price},{id:'sprice',label:'見本の販売価格（円）',type:'number',value:p.sprice},{id:'new',label:'新品の持込数（途中で追加した分も含む）',type:'number',value:p.new},{id:'sample',label:'見本の持込数',type:'number',value:p.sample},{id:'hot',label:'新刊として大きく表示する',type:'checkbox',value:p.hot}]});
  if(!v)return;if(isNew&&prod(v.code)){toast(`${v.code} はすでにあります`);return}isNew?S.products.push(v):Object.assign(p,v);save();draw()}
+/* ---- 商品リストの読み取り（レジと準備ツールで同じもの） ---- */
+const HD=['品番','商品名','区分','定価','見本価格','新品数','見本数','新刊'];
+const COL={品番:'code',商品番号:'code',商品名:'name',書名:'name',品名:'name',タイトル:'name',区分:'cat',定価:'price',価格:'price',値段:'price',見本価格:'sprice',新品数:'new',持込数:'new',見本数:'sample',新刊:'hot'};
 const csv=r=>'\ufeff'+r.map(l=>l.map(x=>/[",\n]/.test(x=String(x??''))?'"'+x.replace(/"/g,'""')+'"':x).join(',')).join('\r\n');
-function parse(t){const R=[];let r=[],c='',q=false;t=t.replace(/^\ufeff/,'');for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+=x;i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){r.push(c);c=''}else if(x==='\n'){r.push(c.replace(/\r$/,''));R.push(r);r=[];c=''}else c+=x}if(c||r.length){r.push(c.replace(/\r$/,''));R.push(r)}return R.filter(r=>r.some(Boolean))}
-const HD=['品番','書名','区分','定価','見本価格','新品数','見本数','新刊'];
-async function csvIn(){const t=await pick('.csv,text/csv');if(!t)return;const[h,...rs]=parse(t),ix=HD.map(x=>h?.findIndex(y=>y.trim()===x)??-1);
- if(ix.slice(0,4).includes(-1)){await ask({title:'取り込めませんでした',text:`1行目に次の見出しが必要です。\n${HD.join('、')}`,no:'閉じる'});return}
- const num=(r,i)=>+(r[ix[i]]||'0').normalize('NFKC').replace(/[,¥円\s]/g,''),bad=[],seen=new Set(),L=[];
- rs.forEach((r,n)=>{const p={code:(r[ix[0]]||'').trim(),name:(r[ix[1]]||'').trim(),cat:(r[ix[2]]||'').trim()||'一般',price:num(r,3),sprice:num(r,4),new:num(r,5),sample:num(r,6),hot:/^(1|○|◯|はい|true|新刊)$/i.test((r[ix[7]]||'').trim())};
-  if(!p.code||!p.name||seen.has(p.code)||[p.price,p.sprice,p.new,p.sample].some(x=>!Number.isInteger(x)||x<0))bad.push(n+2);else{seen.add(p.code);L.push(p)}});
- if(bad.length){await ask({title:'取り込めませんでした',text:`${bad.slice(0,8).join('、')}行目を確認してください。品番の重複、空欄、数字でない値があります。`,no:'閉じる'});return}
+function parse(t){const R=[];let r=[],c='',q=false;t=t.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n');const sep=t.split('\n').slice(0,6).join('').includes('\t')?'\t':',';
+ for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+=x;i++}else q=false}else c+=x}else if(x==='"'&&!c)q=true;else if(x===sep){r.push(c);c=''}else if(x==='\n'){r.push(c);R.push(r);r=[];c=''}else c+=x}if(c||r.length){r.push(c);R.push(r)}return R}
+function readList(t){
+ if(/^(PK|ﾐﾏ)/.test(t))return{fatal:'Excelのファイルは、そのままでは読み込めません。\nExcelで「名前を付けて保存」を開き、ファイルの種類を「CSV UTF-8（コンマ区切り）」にして保存し直してください。'};
+ const R=parse(t),map=r=>r.map(x=>COL[x.normalize('NFKC').replace(/\(.*?\)|[\s*※]/g,'')]),need={code:'品番',name:'商品名',price:'定価'};
+ let h=-1,K=[],best=[];for(let i=0;i<Math.min(R.length,10);i++){const k=map(R[i]);if(Object.keys(need).every(n=>k.includes(n))){h=i;K=k;break}if(k.filter(Boolean).length>best.filter(Boolean).length)best=k}
+ if(h<0)return{fatal:`見出しの行に「${Object.keys(need).filter(n=>!best.includes(n)).map(n=>need[n]).join('」「')}」が見つかりません。\n表のいちばん上に、次の見出しを入れてください。\n${HD.join('、')}\n（必ず要るのは、品番・商品名・定価の3つです）`};
+ const has=Object.fromEntries(K.filter(Boolean).map(k=>[k,true])),at=(r,k)=>K.includes(k)?(r[K.indexOf(k)]||'').normalize('NFKC').trim():'',list=[],bad=[],seen={};let skip=0;
+ R.forEach((r,i)=>{if(i<=h||!r.some(x=>x.trim()))return;const line=i+1,code=at(r,'code'),e=[];
+  if(/^例\d*$/.test(code)){skip++;return}
+  const num=(k,label,d)=>{const s=at(r,k),v=s.replace(/[,¥\\円冊点個枚本\s]/g,'');if(!v){if(d==null)e.push(`${label}が空欄です`);return d??0}if(!/^\d+$/.test(v)){e.push(`${label}「${s}」が0以上の整数ではありません`);return 0}return+v};
+  const name=(K.includes('name')?r[K.indexOf('name')]||'':'').trim();
+  if(!code)e.push('品番が空欄です');else if(/^(\d{1,2}月\d{1,2}日|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}-[A-Z][a-z]{2}|[A-Z][a-z]{2}-\d{1,2})$/.test(code))e.push(`品番「${code}」は、Excelが日付に変えた可能性があります`);else if(seen[code])e.push(`品番「${code}」が${seen[code]}行目と同じです`);else seen[code]=line;
+  if(!name)e.push('商品名が空欄です');
+  const price=num('price','定価'),p={code,name,cat:at(r,'cat')||'一般',price,sprice:num('sprice','見本価格',price),new:num('new','新品数',0),sample:num('sample','見本数',0),hot:/^(1|○|◯|〇|はい|true|新刊)$/i.test(at(r,'hot'))};
+  e.length?bad.push({line,code,msg:e.join('。')}):list.push(p)});
+ return{list,bad,skip,has}}
+/* リストにない列は、もとの商品の値を残す */
+const merge=(p,o,has)=>o?{...o,...Object.fromEntries(Object.entries(p).filter(([k])=>has[k]))}:p;
+/* ---- 読み取りここまで ---- */
+async function csvIn(){const t=await pick('.csv,.txt,text/csv');if(!t)return;const d=readList(t),no=x=>ask({title:'取り込めませんでした',text:x,ok:'閉じる',no:''});
+ if(d.fatal){await no(d.fatal);return}
+ if(d.bad.length){await no('次の行を直して、もう一度取り込んでください。商品はまだ変わっていません。\n\n'+d.bad.slice(0,8).map(b=>`${b.line}行目：${b.msg}`).join('\n')+(d.bad.length>8?`\nほか ${d.bad.length-8}行`:''));return}
+ if(!d.list.length){await no('商品が1つも入っていません。「例」で始まる見本の行は取り込みません。');return}
+ const L=d.list.map(p=>merge(p,prod(p.code),d.has)),seen=new Set(L.map(p=>p.code));
  const ad=L.filter(p=>!prod(p.code)),miss=S.products.filter(p=>!seen.has(p.code)),used=new Set([...S.sales.flatMap(s=>s.items),...cart].map(i=>i.code));
  const v=await ask({title:`商品 ${L.length}点を取り込みます`,text:`追加：${ad.map(p=>p.code).join('、')||'なし'}\nCSVにない商品：${miss.map(p=>p.code).join('、')||'なし'}`,ok:'取り込む',fields:miss.length?[{id:'rm',label:'CSVにない商品を外す（会計済みは残す）',type:'checkbox',value:false}]:[]});if(!v)return;
  S.products=[...L,...miss.filter(p=>!v.rm||used.has(p.code))];save();draw();toast('取り込みました')}
 async function test(full){if(!await guard('テストデータに入れ替えますか'))return;let d;try{d=await(await fetch('c108-test.json')).json()}catch(e){toast('c108-test.json を選んでください');try{d=JSON.parse(await pick('.json,application/json'))}catch(e){}}
  if(!valid(d)){toast('テストデータを読み込めませんでした');return}if(!full){d.sales=[];d.cash.close={}}take(d);tab=full?'stats':'sell';draw()}
+const uf=()=>({id:'u',label:'数の単位（本とグッズの両方なら「点」）',options:[...new Set([...UNITS,unit()])],value:unit()});
 const KEEP=['持込数もそのまま引き継ぐ','残数を次の持込数にして引き継ぐ','すべて消す'];
 const ACT={csvin:csvIn,backup,t0:()=>test(0),t1:()=>test(1),
  csvout(){const m=sold();give(`在庫_${stamp()}.csv`,csv([[...HD,'新品販売','見本販売','新品残','見本残'],...S.products.map(p=>{const a=m[p.code+'|new']||0,b=m[p.code+'|sample']||0;return[p.code,p.name,p.cat,p.price,p.sprice,p.new,p.sample,p.hot?1:'',a,b,p.new-a,p.sample-b]})]),'text/csv')},
- logout(){give(`会計履歴_${stamp()}.csv`,csv([['会計No','日時','品番','書名','種類','数量','単価','小計','お預かり','献本等','取消'],...S.sales.flatMap(s=>s.items.map(i=>[s.no,s.hourOnly?new Date(s.ts).toLocaleDateString('ja-JP')+' '+tm(s):new Date(s.ts).toLocaleString('ja-JP'),i.code,prod(i.code)?.name,i.kind==='sample'?'見本':'新品',i.qty,i.price,i.qty*i.price,s.tender,s.gift?1:'',s.void?1:'']))]),'text/csv')},
+ logout(){give(`会計履歴_${stamp()}.csv`,csv([['会計No','日時','品番','商品名','種類','数量','単価','小計','お預かり','献本等','取消'],...S.sales.flatMap(s=>s.items.map(i=>[s.no,s.hourOnly?new Date(s.ts).toLocaleDateString('ja-JP')+' '+tm(s):new Date(s.ts).toLocaleString('ja-JP'),i.code,prod(i.code)?.name,i.kind==='sample'?'見本':'新品',i.qty,i.price,i.qty*i.price,s.tender,s.gift?1:'',s.void?1:'']))]),'text/csv')},
  async restore(){const t=await pick('.json,application/json');if(!t)return;let d;try{d=JSON.parse(t)}catch(e){}if(!valid(d)){toast('レジの控えファイルではありません');return}if(await guard('控えの内容に入れ替えますか')){take(d);toast(`${d.event.name}：会計 ${d.sales.length}件を読み込みました`)}},
- async rename(){const v=await ask({title:'イベント名',ok:'保存する',fields:[{id:'n',label:'名前',value:S.event.name,need:1}]});if(v){S.event.name=v.n;save();draw()}},
+ async rename(){const v=await ask({title:'イベント名と単位',ok:'保存する',fields:[{id:'n',label:'名前',value:S.event.name,need:1},uf()]});if(v){S.event.name=v.n;S.event.unit=v.u;save();draw()}},
  async clear(){const n=S.products.length;if(!n){toast('消す商品はありません');return}
   if(S.sales.length){if(await ask({title:'会計があるため、商品だけは消せません',text:`会計 ${S.sales.length}件の集計と履歴に商品名が必要です。新しいイベントを始めると、会計と一緒に商品も消せます。`,ok:'新しいイベントへ進む'}))ACT.next(KEEP[2]);return}
   if(!await ask({title:`商品 ${n}点をすべて消しますか`,text:'この端末から商品と持込数が消え、元に戻せません。必要なら先に右上の「控え」で保存してください。',ok:'すべて消す',danger:true}))return;
   S.products=[];cart=[];tender=null;gift=false;last=null;cat='すべて';save();draw();toast(`商品 ${n}点を消しました`)},
- async next(keep){const v=await ask({title:'新しいイベントを始める',text:`会計 ${S.sales.length}件と現金の記録を空にします。必要なら先に控えを保存してください。`,ok:'始める',fields:[{id:'n',label:'イベント名',value:'',need:1},{id:'c',label:'いまの商品',options:KEEP,value:keep||KEEP[0]}]});if(!v)return;
-  const m=sold();if(v.c===KEEP[1])for(const p of S.products)for(const k of['new','sample'])p[k]=Math.max(0,p[k]-(m[p.code+'|'+k]||0));take({...blank(),event:{name:v.n},products:v.c===KEEP[2]?[]:S.products})}};
+ async next(keep){const v=await ask({title:'新しいイベントを始める',text:`会計 ${S.sales.length}件と現金の記録を空にします。必要なら先に控えを保存してください。`,ok:'始める',fields:[{id:'n',label:'イベント名',value:'',need:1},uf(),{id:'c',label:'いまの商品',options:KEEP,value:keep||KEEP[0]}]});if(!v)return;
+  const m=sold();if(v.c===KEEP[1])for(const p of S.products)for(const k of['new','sample'])p[k]=Math.max(0,p[k]-(m[p.code+'|'+k]||0));take({...blank(),event:{name:v.n,unit:v.u},products:v.c===KEEP[2]?[]:S.products})}};
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('dialog'))return;const d=b.dataset;
  if(b.id==='bk')backup();else if(b.id==='go')finish();
  else if(d.tab){tab=d.tab;draw();if(tab!=='sell')$(tab).scrollTop=0}
@@ -217,7 +239,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.ten){tender=+d.ten;save();side()}else if(d.pad)pad();
  else if(d.clear){cart=[];tender=null;gift=false;save();shelf();side()}
  else if(d.gift){gift=!gift;tender=null;save();side()}
- else if(d.void){const s=S.sales.find(s=>s.id===d.void);if(s&&await ask({title:`会計 No.${s.no} を取り消しますか`,text:`${yen(s.total)}・${books(s)}冊。在庫は元に戻ります。履歴から取消を戻せます。`,ok:'取り消す',danger:true})){s.void=true;last=null;since=Math.min(since,S.sales.length-1);save();draw()}}
+ else if(d.void){const s=S.sales.find(s=>s.id===d.void);if(s&&await ask({title:`会計 No.${s.no} を取り消しますか`,text:`${yen(s.total)}・${books(s)}${unit()}。在庫は元に戻ります。履歴から取消を戻せます。`,ok:'取り消す',danger:true})){s.void=true;last=null;since=Math.min(since,S.sales.length-1);save();draw()}}
  else if(d.unvoid){const s=S.sales.find(s=>s.id===d.unvoid);delete s.void;since=Math.min(since,S.sales.length-1);save();draw()}
  else if(d.edit!=null)edit(d.edit);else if(d.act)ACT[d.act]()});
 document.addEventListener('input',e=>{const d=e.target.dataset;if(e.target.id==='find')shelf();else if(d.cash){S.cash[d.cash][d.den]=Math.max(0,Math.round(+e.target.value||0));save();cashSum()}});
