@@ -208,7 +208,7 @@ function readList(t){
 /* リストにない列は、もとの商品の値を残す */
 const merge=(p,o,has)=>o?{...o,...Object.fromEntries(Object.entries(p).filter(([k])=>has[k]))}:p;
 /* ---- 読み取りここまで ---- */
-async function csvIn(){const t=await pick('.csv,.txt,text/csv');if(!t)return;const d=readList(t),no=x=>ask({title:'取り込めませんでした',text:x,ok:'閉じる',no:''});
+async function csvIn(){const t=await pick('.csv,.txt,text/csv');if(t==null)return;const d=readList(t),no=x=>ask({title:'取り込めませんでした',text:x,ok:'閉じる',no:''});
  if(d.fatal){await no(d.fatal);return}
  if(d.bad.length){await no('次の行を直して、もう一度取り込んでください。商品はまだ変わっていません。\n\n'+d.bad.slice(0,8).map(b=>`${b.line}行目：${b.msg}`).join('\n')+(d.bad.length>8?`\nほか ${d.bad.length-8}行`:''));return}
  if(!d.list.length){await no('商品が1つも入っていません。「例」で始まる見本の行は取り込みません。');return}
@@ -223,7 +223,7 @@ const KEEP=['持込数もそのまま引き継ぐ','残数を次の持込数に�
 const ACT={csvin:csvIn,backup,t0:()=>test(0),t1:()=>test(1),
  csvout(){const m=sold();give(`在庫_${stamp()}.csv`,csv([[...HD,'新品販売','見本販売','新品残','見本残'],...S.products.map(p=>{const a=m[p.code+'|new']||0,b=m[p.code+'|sample']||0;return[p.code,p.name,p.cat,p.price,p.sprice,p.new,p.sample,p.hot?1:'',a,b,p.new-a,p.sample-b]})]),'text/csv')},
  logout(){give(`会計履歴_${stamp()}.csv`,csv([['会計No','日時','品番','商品名','種類','数量','単価','小計','お預かり','献本等','取消'],...S.sales.flatMap(s=>s.items.map(i=>[s.no,s.hourOnly?new Date(s.ts).toLocaleDateString('ja-JP')+' '+tm(s):new Date(s.ts).toLocaleString('ja-JP'),i.code,prod(i.code)?.name,i.kind==='sample'?'見本':'新品',i.qty,i.price,i.qty*i.price,s.tender,s.gift?1:'',s.void?1:'']))]),'text/csv')},
- async restore(){const t=await pick('.json,application/json');if(!t)return;let d;try{d=JSON.parse(t)}catch(e){}if(!valid(d)){toast('レジの控えファイルではありません');return}if(await guard('控えの内容に入れ替えますか')){take(d);toast(`${d.event.name}：会計 ${d.sales.length}件を読み込みました`)}},
+ async restore(){const t=await pick('.json,application/json');if(t==null)return;let d;try{d=JSON.parse(t)}catch(e){}if(!valid(d)){toast('レジの控えファイルではありません');return}if(await guard('控えの内容に入れ替えますか')){take(d);toast(`${d.event.name}：会計 ${d.sales.length}件を読み込みました`)}},
  async rename(){const v=await ask({title:'イベント名と単位',ok:'保存する',fields:[{id:'n',label:'名前',value:S.event.name,need:1},uf()]});if(v){S.event.name=v.n;S.event.unit=v.u;save();draw()}},
  async clear(){const n=S.products.length;if(!n){toast('消す商品はありません');return}
   if(S.sales.length){if(await ask({title:'会計があるため、商品だけは消せません',text:`会計 ${S.sales.length}件の集計と履歴に商品名が必要です。新しいイベントを始めると、会計と一緒に商品も消せます。`,ok:'新しいイベントへ進む'}))ACT.next(KEEP[2]);return}

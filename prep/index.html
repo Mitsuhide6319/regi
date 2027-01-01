@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>モデル8 イベント準備ツール</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--g:#1f4d3a;--g2:#e3ece6;--o:#f28a30;--ink:#16211b;--sub:#53615a;--line:#c9d3cd;--y:#ffe9a8;--red:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 "Yu Gothic UI","Hiragino Sans",Meiryo,"Noto Sans CJK JP",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 16px;cursor:pointer;text-decoration:none;color:inherit}
+button:hover,.btn:hover{border-color:var(--sub)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--o);border-color:var(--o);font-weight:700}button.del{color:var(--red)}
+:focus-visible{outline:3px solid #1769d2;outline-offset:2px}
+input,select,textarea{min-height:44px;border:1px solid var(--sub);border-radius:8px;padding:6px 10px;background:#fff}
+input[type=checkbox]{width:24px;height:24px;min-height:24px;accent-color:var(--g)}
+h1,h2,h3,p{margin:0}h2{font-size:22px}h3{font-size:18px}.sub{font-size:14px;color:var(--sub)}.r{text-align:right}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:3;background:var(--g);color:#fff;display:flex;align-items:center;gap:6px 18px;padding:8px 20px;flex-wrap:wrap}
+header h1{font-size:16px}nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#fff}nav button[aria-current=page]{background:#fff;color:var(--g);font-weight:700}
+header .btn{margin-left:auto;background:none;color:#fff;border-color:#ffffff80}
+main{max-width:1120px;margin:0 auto;padding:24px 20px 80px}
+main>section{display:grid;gap:18px}
+#err{background:var(--red);color:#fff;padding:10px 20px;font-weight:700}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.top h2{margin-right:auto}
+.row{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:end}.row label,dialog label{display:grid;gap:4px;font-size:14px}
+.steps{display:grid;gap:0;padding:0;margin:0;list-style:none}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.steps b.n{width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:18px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:14px;color:var(--sub);white-space:nowrap}td.r,th.r{text-align:right;white-space:nowrap}
+td.c,th.c{text-align:center}#lines input[type=number]{width:92px;text-align:right}#lines tr.off td{color:var(--sub)}#lines tr.on{background:#f4f7f5}
+.tag{background:var(--y);border-radius:4px;padding:1px 7px;font-size:14px}.ng{color:var(--red);font-weight:700}.ok{color:var(--g);font-weight:700}
+.note{background:var(--y);border-radius:8px;padding:12px 16px}.note ul,.bad{margin:6px 0 0;padding-left:1.3em}.bad li{padding:2px 0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px 24px}.kpi strong{display:block;font-size:30px;line-height:1.2}
+.cash{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.cash label{display:grid;gap:4px;font-size:14px}
+details{border:1px solid var(--line);border-radius:8px;padding:12px 16px}summary{cursor:pointer;font-weight:700}details>div{margin-top:12px}
+dialog{border:0;border-radius:12px;padding:22px;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 40px);color:var(--ink);box-shadow:0 12px 48px #0006}dialog.wide{width:min(860px,calc(100vw - 32px))}dialog::backdrop{background:#0008}
+dialog form{display:grid;gap:14px}dialog p{white-space:pre-line}dialog label.k{display:flex;align-items:center;gap:10px;font-size:16px}
+.two{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}textarea{width:100%;min-height:130px;font-family:monospace;font-size:14px}
+.pv{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+ol.how{margin:0;padding-left:1.4em}ol.how li{padding:3px 0}
+#undo{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;background:var(--g2);border-radius:8px;padding:8px 8px 8px 16px;margin-bottom:20px}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:#fff;border-radius:8px;padding:12px 18px;z-index:5;max-width:90vw}
+</style></head><body>
+<header><h1>イベント準備ツール</h1><nav id="nav" aria-label="画面"></nav><a class="btn" href="manual.html" target="_blank">使い方マニュアル</a></header>
+<div id="err" role="alert" hidden></div>
+<main><div id="undo" role="status" hidden><span></span><button data-act="undo">取り消して元に戻す</button></div><section id="home"></section><section id="items" hidden></section><section id="event" hidden></section><section id="out" hidden></section></main>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div><input type="file" id="file" hidden>
+<script>
+{
+const KEY='model8.prep.v1',$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const yen=n=>'¥'+n.toLocaleString('ja-JP'),DEN=[10000,5000,1000,500,100,50,10,1],UNITS=['冊','点','個','枚','本'];
+const TABS=[['home','はじめに'],['items','1 商品台帳'],['event','2 イベント'],['out','3 書き出し']];
+const blank=()=>({app:'model8-prep',v:1,items:[],events:[],cur:null,saved:null});
+let D=blank(),tab='home',only=false;
+
+/* 取り消し：大きな変更の直前を1回分だけ覚え、次の変更で忘れる */
+let U=null,mark=false;
+const snap=label=>{U={label,d:JSON.stringify(D)};mark=true};
+function bar(){$('undo').hidden=!U;if(U)$('undo').firstChild.textContent=U.label}
+function save(){if(!mark)U=null;mark=false;bar();try{localStorage.setItem(KEY,JSON.stringify(D));$('err').hidden=true}catch(e){$('err').textContent='このパソコンに保存できていません。「はじめに」の「全部をファイルに保存」で、必ずファイルに残してください。';$('err').hidden=false}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(okAll(d)){D=d;return true}}catch(e){}return false}
+const okAll=d=>d?.app==='model8-prep'&&Array.isArray(d.items)&&Array.isArray(d.events);
+addEventListener('storage',e=>{if(e.key===KEY&&!$('dlg').open&&load()){U=null;bar();draw()}});
+
+const item=c=>D.items.find(p=>p.code===c),ev=()=>D.events.find(e=>e.id===D.cur),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const int=v=>Math.max(0,Math.round(+v||0)),cashSum=c=>DEN.reduce((a,d)=>a+d*(c[d]||0),0);
+/* 見本価格は、このイベントの定価を超えないようにする */
+const spr=(p,l)=>l?.sprice??(l?.price!=null?Math.min(p.sprice,l.price):p.sprice);
+const used=e=>D.items.filter(p=>e.lines[p.code]).map(p=>{const l=e.lines[p.code];return{code:p.code,name:p.name,cat:p.cat,price:l.price??p.price,sprice:spr(p,l),new:l.new,sample:l.sample,hot:!!l.hot}});
+
+let tt;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4000)}
+function ask({title,text='',ok='OK',danger,fields=[],no='やめる'}){return new Promise(res=>{const d=$('dlg');d.className='';
+ d.innerHTML=`<form method="dialog"><h2>${E(title)}</h2>${text?`<p>${E(text)}</p>`:''}${fields.map(f=>f.type==='checkbox'?`<label class="k"><input type="checkbox" id="f-${f.id}" ${f.value?'checked':''}>${E(f.label)}</label>`:f.options?`<label>${E(f.label)}<select id="f-${f.id}">${f.options.map(o=>`<option ${o===f.value?'selected':''}>${E(o)}</option>`).join('')}</select></label>`:`<label>${E(f.label)}<input id="f-${f.id}" type="${f.type||'text'}" ${f.type==='number'?'min="0" step="1" inputmode="numeric"':''} ${f.need?'required':''} ${f.ro?'readonly':''} value="${E(f.value)}"></label>`).join('')}<div class="two">${no?`<button type="button" id="d-no">${no}</button>`:''}<button class="${danger?'del':'main'}" id="d-ok">${E(ok)}</button></div></form>`;
+ const end=v=>{d.oncancel=null;if(d.open)d.close();res(v)};d.querySelector('form').onsubmit=e=>{e.preventDefault();end(Object.fromEntries(fields.map(f=>{const e=$('f-'+f.id);return[f.id,f.type==='checkbox'?e.checked:f.type==='number'?int(e.value):e.value.trim()]})))};
+ if(no)$('d-no').onclick=()=>end(null);d.oncancel=e=>{e.preventDefault();end(null)};d.showModal()})}
+const tell=(title,text)=>ask({title,text,ok:'わかりました',no:''});
+function give(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name.replace(/[\\/:*?"<>|\s]+/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+async function decode(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('shift_jis').decode(b)}}
+function pick(accept){return new Promise(r=>{const f=$('file');f.accept=accept;f.value='';f.onchange=async()=>r(f.files[0]?await decode(f.files[0]):null);f.click()})}
+
+/* ---- 商品リストの読み取り（レジと準備ツールで同じもの） ---- */
+const HD=['品番','商品名','区分','定価','見本価格','新品数','見本数','新刊'];
+const COL={品番:'code',商品番号:'code',商品名:'name',書名:'name',品名:'name',タイトル:'name',区分:'cat',定価:'price',価格:'price',値段:'price',見本価格:'sprice',新品数:'new',持込数:'new',見本数:'sample',新刊:'hot'};
+const csv=r=>'\ufeff'+r.map(l=>l.map(x=>/[",\n]/.test(x=String(x??''))?'"'+x.replace(/"/g,'""')+'"':x).join(',')).join('\r\n');
+function parse(t){const R=[];let r=[],c='',q=false;t=t.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n');const sep=t.split('\n').slice(0,6).join('').includes('\t')?'\t':',';
+ for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+=x;i++}else q=false}else c+=x}else if(x==='"'&&!c)q=true;else if(x===sep){r.push(c);c=''}else if(x==='\n'){r.push(c);R.push(r);r=[];c=''}else c+=x}if(c||r.length){r.push(c);R.push(r)}return R}
+function readList(t){
+ if(/^(PK|ﾐﾏ)/.test(t))return{fatal:'Excelのファイルは、そのままでは読み込めません。\nExcelで「名前を付けて保存」を開き、ファイルの種類を「CSV UTF-8（コンマ区切り）」にして保存し直してください。'};
+ const R=parse(t),map=r=>r.map(x=>COL[x.normalize('NFKC').replace(/\(.*?\)|[\s*※]/g,'')]),need={code:'品番',name:'商品名',price:'定価'};
+ let h=-1,K=[],best=[];for(let i=0;i<Math.min(R.length,10);i++){const k=map(R[i]);if(Object.keys(need).every(n=>k.includes(n))){h=i;K=k;break}if(k.filter(Boolean).length>best.filter(Boolean).length)best=k}
+ if(h<0)return{fatal:`見出しの行に「${Object.keys(need).filter(n=>!best.includes(n)).map(n=>need[n]).join('」「')}」が見つかりません。\n表のいちばん上に、次の見出しを入れてください。\n${HD.join('、')}\n（必ず要るのは、品番・商品名・定価の3つです）`};
+ const has=Object.fromEntries(K.filter(Boolean).map(k=>[k,true])),at=(r,k)=>K.includes(k)?(r[K.indexOf(k)]||'').normalize('NFKC').trim():'',list=[],bad=[],seen={};let skip=0;
+ R.forEach((r,i)=>{if(i<=h||!r.some(x=>x.trim()))return;const line=i+1,code=at(r,'code'),e=[];
+  if(/^例\d*$/.test(code)){skip++;return}
+  const num=(k,label,d)=>{const s=at(r,k),v=s.replace(/[,¥\\円冊点個枚本\s]/g,'');if(!v){if(d==null)e.push(`${label}が空欄です`);return d??0}if(!/^\d+$/.test(v)){e.push(`${label}「${s}」が0以上の整数ではありません`);return 0}return+v};
+  const name=(K.includes('name')?r[K.indexOf('name')]||'':'').trim();
+  if(!code)e.push('品番が空欄です');else if(/^(\d{1,2}月\d{1,2}日|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}-[A-Z][a-z]{2}|[A-Z][a-z]{2}-\d{1,2})$/.test(code))e.push(`品番「${code}」は、Excelが日付に変えた可能性があります`);else if(seen[code])e.push(`品番「${code}」が${seen[code]}行目と同じです`);else seen[code]=line;
+  if(!name)e.push('商品名が空欄です');
+  const price=num('price','定価'),p={code,name,cat:at(r,'cat')||'一般',price,sprice:num('sprice','見本価格',price),new:num('new','新品数',0),sample:num('sample','見本数',0),hot:/^(1|○|◯|〇|はい|true|新刊)$/i.test(at(r,'hot'))};
+  e.length?bad.push({line,code,msg:e.join('。')}):list.push(p)});
+ return{list,bad,skip,has}}
+/* リストにない列は、もとの商品の値を残す */
+const merge=(p,o,has)=>o?{...o,...Object.fromEntries(Object.entries(p).filter(([k])=>has[k]))}:p;
+/* ---- 読み取りここまで ---- */
+
+/* ---- 画面 ---- */
+const V={
+home(){const e=ev(),n=D.items.length,k=e?used(e).length:0;
+ $('home').innerHTML=`<div><h2>レジに入れるファイルを作ります</h2><p>上から順に3つ進めると、レジの「控えを読み込む」で開けるファイルができます。入力した内容は、このパソコンに自動で保存されます。</p></div>
+<ol class="steps">
+<li><b class="n">1</b><div><h3>商品を台帳に登録する</h3><p class="sub">${n?`${n}点を登録済みです。新しい商品があるときだけ追加してください。`:'まだ商品がありません。Excelの表を貼り付けるか、CSVファイルを選んで登録します。'}</p></div><button class="${n?'':'main'}" data-tab="items">${n?'台帳を見る':'商品を登録する'}</button></li>
+<li><b class="n">2</b><div><h3>イベントを作り、持っていく数を入れる</h3><p class="sub">${e?`いま選んでいるのは「${E(e.name)}」です。持っていく商品は${k}点です。`:'前のイベントをコピーして始めることもできます。'}</p></div><button class="${n&&!k?'main':''}" data-tab="event">イベントを準備する</button></li>
+<li><b class="n">3</b><div><h3>確認して、レジ用ファイルを書き出す</h3><p class="sub">足りないところがあれば、書き出す前にお知らせします。</p></div><button class="${k?'main':''}" data-tab="out">書き出しへ進む</button></li></ol>
+<div><h3>このツールの控え</h3><p class="sub">ブラウザの閲覧データを消すと、台帳も消えます。準備が終わるたびにファイルへ保存してください。別のパソコンへ移すときも、このファイルを使います。${D.saved?`最後に保存した日：${E(D.saved)}`:'まだ一度も保存していません。'}</p></div>
+<div class="row"><button data-act="saveAll">全部をファイルに保存</button><button data-act="loadAll">保存したファイルを読み込む</button></div>`},
+items(){$('items').innerHTML=`<div class="top"><h2>商品台帳</h2><button class="main" data-act="imp">CSV・Excelから取り込む</button><button data-act="reg">レジの控えから取り込む</button><button data-edit="">1点ずつ追加</button></div>
+<p>これまで扱った商品をまとめておく一覧です。ここでは「いつもの価格」を登録し、持っていく数はイベントごとに入れます。</p>
+<div class="row"><button data-act="csvOut" ${D.items.length?'':'disabled'}>台帳を書き出す（CSV）</button><button data-act="csvLoad">書き出した台帳を読み込む</button><button class="del" data-act="clrItems" ${D.items.length?'':'disabled'}>台帳をすべて消す</button></div>
+${D.items.length?`<p class="sub">登録済み ${D.items.length}点</p><div class="scroll"><table><thead><tr><th>品番</th><th>商品名</th><th>区分</th><th class="r">定価</th><th class="r">見本価格</th><th></th></tr></thead><tbody>${D.items.map(p=>`<tr><td><b>${E(p.code)}</b></td><td>${E(p.name)}</td><td>${E(p.cat)}</td><td class="r">${yen(p.price)}</td><td class="r">${yen(p.sprice)}</td><td class="r"><button data-edit="${E(p.code)}">編集</button> <button class="del" data-rm="${E(p.code)}">削除</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="note"><b>はじめての方へ</b><ul><li>商品がたくさんあるときは、ひな形に書き込んで「CSV・Excelから取り込む」が早いです。</li><li>数点だけなら「1点ずつ追加」で入力できます。</li></ul></div><div class="row"><button data-act="tpl">ひな形（CSV）をもらう</button></div>`}`},
+event(){const e=ev();
+ $('event').innerHTML=`<div class="top"><h2>イベント</h2><button class="${e?'':'main'}" data-act="evNew">新しいイベントを作る</button><button data-act="evCopy" ${e?'':'disabled'}>これをコピーして作る</button><button data-act="reg">終了後の控えから次を作る</button></div>
+${!e?'<p>まだイベントがありません。「新しいイベントを作る」を押してください。前回のレジの控えがあれば、残った数を引き継いで作れます。</p>':`<div class="row"><label>準備するイベント<select id="cur">${D.events.map(x=>`<option value="${x.id}" ${x.id===e.id?'selected':''}>${E(x.name)}${x.date?`（${E(x.date)}）`:''}</option>`).join('')}</select></label><label>イベント名<input data-ev="name" value="${E(e.name)}"></label><label>開催日<input type="date" data-ev="date" value="${E(e.date)}"></label><label>数の単位<select data-ev="unit">${[...new Set([...UNITS,e.unit])].map(u=>`<option ${u===e.unit?'selected':''}>${E(u)}</option>`).join('')}</select></label><button class="del" data-act="evDel">このイベントを削除</button></div>
+<p class="sub">単位は、本だけなら「冊」、グッズも売るなら「点」がおすすめです。レジの画面に表示されます。</p>
+${D.items.length?`<div class="top"><h3 style="margin-right:auto">持っていく商品と数</h3><input type="search" id="find" placeholder="品番・商品名で探す" aria-label="品番・商品名で探す"><label class="row" style="align-items:center;gap:8px"><input type="checkbox" id="only" ${only?'checked':''}> 持っていく商品だけ表示</label></div>
+<p class="sub">数を入れると、自動で「持っていく」に印が付きます。価格は、このイベントだけ変えたいときに入れてください。空欄なら台帳の価格になります。</p>
+<div class="scroll"><table><thead><tr><th class="c">持っていく</th><th>品番</th><th>商品名</th><th class="r">新品の数</th><th class="r">見本の数</th><th class="c">新刊・目玉</th><th class="r">定価</th><th class="r">見本価格</th></tr></thead><tbody id="lines"></tbody></table></div><div class="top"><p id="sum" class="ok" style="margin-right:auto"></p><button class="del" data-act="clrLines" ${Object.keys(e.lines).length?'':'disabled'}>入れた数をすべて消す</button></div>`:'<div class="note">先に「1 商品台帳」で商品を登録してください。</div>'}
+<details ${cashSum(e.cash)?'open':''}><summary>お釣り用の現金（あとからレジでも入れられます）</summary><div class="cash">${DEN.map(d=>`<label>${d.toLocaleString()}円の枚数<input type="number" min="0" inputmode="numeric" data-cash="${d}" value="${e.cash[d]||''}"></label>`).join('')}</div><p id="csum" style="margin-top:10px"></p></details>
+<div class="row"><button class="main" data-tab="out">確認と書き出しへ進む</button></div>`}`;
+ if(e){lines();sums()}},
+out(){const e=ev();if(!e){$('out').innerHTML='<h2>確認と書き出し</h2><p>先に「2 イベント」でイベントを作ってください。</p><div class="row"><button class="main" data-tab="event">イベントを準備する</button></div>';return}
+ const L=used(e),stop=[],warn=[],z=L.filter(p=>!p.new&&!p.sample),f=L.filter(p=>!p.price),names=l=>l.slice(0,8).map(p=>p.code).join('、')+(l.length>8?` ほか${l.length-8}点`:'');
+ if(!e.name.trim())stop.push('イベント名が空欄です。「2 イベント」で入れてください。');if(!L.length)stop.push('持っていく商品がありません。「2 イベント」で数を入れてください。');
+ if(z.length)warn.push(`持っていく数が0の商品があります：${names(z)}`);if(f.length)warn.push(`定価が0円の商品があります：${names(f)}`);const hi=L.filter(p=>p.sample&&p.sprice>p.price);if(hi.length)warn.push(`見本価格が定価より高い商品があります：${names(hi)}`);if(!e.date)warn.push('開催日が空欄です。');if(!cashSum(e.cash))warn.push('お釣り用の現金が未入力です。当日、レジの「現金」で入れても構いません。');
+ $('out').innerHTML=`<h2>確認と書き出し</h2><p>「${E(e.name)}」${e.date?`（${E(e.date)}）`:''}</p>
+${stop.length?`<div class="note"><b class="ng">書き出す前に直してください</b><ul>${stop.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`:''}${warn.length?`<div class="note"><b>念のため確認してください（このままでも書き出せます）</b><ul>${warn.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`:''}
+<div class="kpi"><div>商品の種類<strong>${L.length}種類</strong></div><div>持っていく数<strong>${L.reduce((a,p)=>a+p.new+p.sample,0)}${E(e.unit)}</strong></div><div>全部売れたときの売上<strong>${yen(L.reduce((a,p)=>a+p.new*p.price+p.sample*p.sprice,0))}</strong></div><div>お釣り用の現金<strong>${yen(cashSum(e.cash))}</strong></div></div>
+<div class="row"><button class="main" data-act="exp" ${stop.length?'disabled':''}>レジ用ファイルを書き出す</button></div>
+<div><h3>書き出したあと</h3><ol class="how"><li>「ダウンロード」フォルダに、イベント名の付いたファイル（.json）ができます。中身は開かず、そのまま使います。</li><li>iPadで使うときは、Googleドライブなどを通してiPadの「ファイル」に保存します。</li><li>レジの「設定」→「控えを読み込む」で、そのファイルを選びます。</li><li>レジの左上にイベント名が出て、商品が並べば完了です。</li></ol></div>
+${L.length?`<details><summary>書き出す商品の一覧を見る</summary><div class="scroll"><table><thead><tr><th>品番</th><th>商品名</th><th class="r">新品</th><th class="r">見本</th><th class="r">定価</th><th class="r">見本価格</th></tr></thead><tbody>${L.map(p=>`<tr><td><b>${E(p.code)}</b></td><td>${E(p.name)}${p.hot?' <span class="tag">新刊・目玉</span>':''}</td><td class="r">${p.new}</td><td class="r">${p.sample}</td><td class="r">${yen(p.price)}</td><td class="r">${yen(p.sprice)}</td></tr>`).join('')}</tbody></table></div></details>`:''}`}};
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
+function lines(){const e=ev(),q=norm($('find')?.value||'');if(!$('lines'))return;
+ const L=D.items.filter(p=>(!only||e.lines[p.code])&&(!q||norm(p.code+p.name).includes(q)));
+ $('lines').innerHTML=L.length?L.map(p=>{const l=e.lines[p.code],c=E(p.code),n=(k,t,v,ph='')=>`<td class="r"><input type="number" min="0" inputmode="numeric" data-l="${k}" data-code="${c}" value="${v??''}" placeholder="${ph}" aria-label="${c} ${t}"></td>`;
+  return `<tr class="${l?'on':'off'}"><td class="c"><input type="checkbox" data-l="on" data-code="${c}" ${l?'checked':''} aria-label="${c} を持っていく"></td><td><b>${c}</b></td><td>${E(p.name)}</td>${n('new','新品の数',l?.new,0)}${n('sample','見本の数',l?.sample,0)}<td class="c"><input type="checkbox" data-l="hot" data-code="${c}" ${l?.hot?'checked':''} aria-label="${c} 新刊・目玉"></td>${n('price','定価',l?.price,p.price)}${n('sprice','見本価格',l?.sprice,spr(p,{price:l?.price}))}</tr>`}).join(''):'<tr><td colspan="8" class="sub">該当する商品がありません</td></tr>'}
+const q1=s=>document.querySelector(s);
+function sums(){const e=ev();if($('sum')){const L=used(e);q1('[data-act=clrLines]').disabled=!L.length;$('sum').textContent=`持っていく商品 ${L.length}種類、合計 ${L.reduce((a,p)=>a+p.new+p.sample,0)}${e.unit}`}if($('csum'))$('csum').textContent='合計 '+yen(cashSum(e.cash))}
+function draw(){$('nav').innerHTML=TABS.map(([i,n])=>`<button data-tab="${i}" ${i===tab?'aria-current="page"':''}>${n}</button>`).join('');for(const[i]of TABS)$(i).hidden=i!==tab;V[tab]()}
+function go(t){tab=t;draw();scrollTo(0,0)}
+
+/* ---- 取り込み ---- */
+const NEW='新しいイベントを作って入れる',NONE='数は使わない（台帳だけに入れる）';
+function imp(){const d=$('dlg');d.className='wide';d.oncancel=null;
+ d.innerHTML=`<div style="display:grid;gap:14px"><h2>商品リストを取り込む</h2><p>どちらか、やりやすい方を使ってください。取り込む前に確認画面が出ます。</p>
+<div><h3>A　Excelの表を貼り付ける</h3><p class="sub">Excelで見出しの行から表の最後までを選んでコピーし（Ctrl＋C）、下の枠に貼り付けます（Ctrl＋V）。CSVに保存し直す必要はありません。</p><textarea id="i-t" aria-label="Excelの表を貼り付ける枠" placeholder="ここに貼り付け"></textarea><div class="two"><button class="main" id="i-go">貼り付けた表を確認する</button></div></div>
+<div><h3>B　CSVファイルを選ぶ</h3><p class="sub">ひな形に書き込んで保存したファイルを選びます。</p><div class="row"><button id="i-f">CSVファイルを選ぶ</button><button id="i-tpl">ひな形（CSV）をもらう</button></div></div>
+<p>必ず要る見出し：<b>品番、商品名、定価</b>\nなくてもよい見出し：区分、見本価格、新品数、見本数、新刊</p><div class="two"><button id="i-x">やめる</button></div></div>`;
+ $('i-x').onclick=()=>d.close();$('i-tpl').onclick=tpl;$('i-go').onclick=()=>$('i-t').value.trim()?review($('i-t').value):toast('先に表を貼り付けてください');
+ $('i-f').onclick=async()=>{const t=await pick('.csv,.txt,.tsv,.xlsx,.xls');if(t!=null)review(t)};if(!d.open)d.showModal();$('i-t').focus()}
+function review(t){const r=readList(t),d=$('dlg'),back=`<button id="i-b">戻って直す</button>`;d.className='wide';d.oncancel=null;
+ if(r.fatal){d.innerHTML=`<div style="display:grid;gap:14px"><h2>読み取れませんでした</h2><p>${E(r.fatal)}</p><div class="two">${back}</div></div>`;$('i-b').onclick=imp;return}
+ const add=r.list.filter(p=>!item(p.code)),chg=r.list.filter(p=>item(p.code)),cnt=r.list.some(p=>p.new||p.sample);
+ const inn=new Set(r.list.map(p=>p.code)),miss=D.items.filter(p=>!inn.has(p.code));
+ const same=r.list.map(p=>[p,item(p.code)]).filter(([p,o])=>o&&norm(o.name)!==norm(p.name));
+ d.innerHTML=`<div style="display:grid;gap:14px"><h2>この内容で取り込みますか</h2><p><span class="ok">新しく追加 ${add.length}点</span>　登録済みを更新 ${chg.length}点　<span class="${r.bad.length?'ng':''}">直すところ ${r.bad.length}行</span>${r.skip?`\n「例」で始まる見本の行（${r.skip}行）は、自動で除きました。`:''}</p>
+${r.bad.length?`<div class="note"><b>次の行は、このままでは取り込めません</b><ul class="bad">${r.bad.slice(0,20).map(b=>`<li>${b.line}行目：${E(b.msg)}</li>`).join('')}${r.bad.length>20?`<li>ほか ${r.bad.length-20}行</li>`:''}</ul></div>`:''}
+${same.length?`<div class="note"><b>品番が同じで、商品名が違うものがあります</b><ul class="bad">${same.slice(0,10).map(([p,o])=>`<li>${E(p.code)}：いまの台帳「${E(o.name)}」→ 取り込む表「${E(p.name)}」</li>`).join('')}</ul><p class="sub">別の商品なら、表の品番をほかと重ならないものに変えてください。</p></div>`:''}
+${r.list.length?`<div class="pv"><table><thead><tr><th>品番</th><th>商品名</th><th>区分</th><th class="r">定価</th><th class="r">見本価格</th><th class="r">新品</th><th class="r">見本</th><th>新刊</th></tr></thead><tbody>${r.list.map(p=>`<tr><td><b>${E(p.code)}</b></td><td>${E(p.name)}</td><td>${E(p.cat)}</td><td class="r">${yen(p.price)}</td><td class="r">${yen(p.sprice)}</td><td class="r">${p.new}</td><td class="r">${p.sample}</td><td>${p.hot?'○':''}</td></tr>`).join('')}</tbody></table></div>`:''}
+${miss.length&&r.list.length?`<div class="row"><label>この表にない、台帳の商品 ${miss.length}点<select id="i-m"><option value="keep">そのまま残す（表の商品を足す・更新する）</option><option value="drop">台帳から消す（表の内容に入れ替える）</option></select></label></div>`:''}
+${cnt?`<div class="row"><label>表に書かれた「新品数・見本数」の使い道<select id="i-e">${ev()?`<option value="cur">「${E(ev().name)}」に入れる</option>`:''}<option value="new">${NEW}</option><option value="none">${NONE}</option></select></label><label id="i-nl">新しいイベントの名前<input id="i-n" value="新しいイベント"></label></div>`:''}
+<div class="two">${back}<button class="main" id="i-ok" ${r.list.length?'':'disabled'}>${r.bad.length?`問題のない${r.list.length}点だけ取り込む`:`${r.list.length}点を取り込む`}</button></div></div>`;
+ const nl=()=>{if(cnt)$('i-nl').hidden=$('i-e').value!=='new'};nl();if(cnt)$('i-e').onchange=nl;$('i-b').onclick=imp;
+ $('i-ok').onclick=()=>{const drop=$('i-m')?.value==='drop',to=cnt?$('i-e').value:'none';let e=null;snap(`${r.list.length}点を取り込みました${drop?`（台帳にあった${miss.length}点を消しました）`:''}`);if(to==='new'){e=mk($('i-n').value.trim()||'新しいイベント')}else if(to==='cur')e=ev();
+  for(const p of r.list)put(p,r.has);if(drop){rmItems(miss.map(p=>p.code));const o=[...inn];D.items.sort((a,b)=>o.indexOf(a.code)-o.indexOf(b.code))}if(e)for(const p of r.list)if(p.new||p.sample){const o=e.lines[p.code]||{};e.lines[p.code]={...o,new:p.new,sample:p.sample,hot:r.has.hot?p.hot:!!o.hot};if(r.has.price)delete e.lines[p.code].price;if(r.has.sprice)delete e.lines[p.code].sprice}
+  save();d.close();go(e?'event':'items');toast(`${r.list.length}点を取り込みました`)}}
+function rmItems(codes){const c=new Set(codes);D.items=D.items.filter(p=>!c.has(p.code));for(const x of D.events)for(const k of c)delete x.lines[k]}
+function put(p,has){const o=item(p.code),q=merge(p,o,has||{name:1,cat:1,price:1,sprice:1}),x={code:q.code,name:q.name,cat:q.cat,price:q.price,sprice:q.sprice};o?Object.assign(o,x):D.items.push(x)}
+function mk(name,o={}){const e={id:uid(),name,date:'',unit:ev()?.unit||'冊',lines:{},cash:{},...o};D.events.push(e);D.cur=e.id;return e}
+const okReg=d=>d?.app==='model8-regi'&&Array.isArray(d.products)&&Array.isArray(d.sales)&&d.products.every(p=>p.code&&p.name&&Number.isFinite(p.price))&&d.sales.every(s=>Array.isArray(s.items));
+function tpl(){give('商品リストひな形.csv',csv([HD,...TPL]),'text/csv');toast('「ダウンロード」フォルダに保存しました')}
+const TPL=[['例1','○○線の車両たち','本',2750,2500,10,1,1],['例2','電車アクリルキーホルダー','グッズ',800,'',20,'',''],['例3','△△機関車 写真集（見本だけ）','本',2090,1900,0,1,'']];
+
+/* ---- 操作 ---- */
+const ACT={imp,tpl,
+ async reg(){const t=await pick('.json,application/json');if(t==null)return;let d;try{d=JSON.parse(t)}catch(e){}
+  if(!okReg(d)){await tell('レジの控えではありません',okAll(d)?'これは準備ツールの控えです。「はじめに」の「保存したファイルを読み込む」で開いてください。':'レジの「控えを保存」で作ったファイル（レジ控え_日付.json）を選んでください。');return}
+  const M=['残った数を、次の持込数にする','持込数を、そのまま使う','数は使わない（台帳だけに入れる）'],n=d.sales.filter(s=>!s.void).length;
+  const v=await ask({title:'レジの控えを取り込む',text:`${d.event?.name||'名前のない控え'}\n商品 ${d.products.length}点、会計 ${n}件`,ok:'取り込む',fields:[{id:'m',label:'数の使い方',options:M,value:n?M[0]:M[1]},{id:'n',label:'新しく作るイベントの名前',value:'次のイベント'},{id:'d',label:'開催日（あとでも入れられます）',type:'date',value:''}]});if(!v)return;
+  const sold={};for(const s of d.sales)if(!s.void)for(const i of s.items){const k=i.code+'|'+i.kind;sold[k]=(sold[k]||0)+i.qty}
+  snap('レジの控えを取り込みました');const names=[],out=[];for(const p of d.products){const o=item(p.code);if(!o)put({...p,cat:p.cat||'一般',sprice:p.sprice??p.price});else if(norm(o.name)!==norm(p.name))names.push(p.code)}
+  if(v.m!==M[2]){const e=mk(v.n||'次のイベント',{date:v.d,unit:d.event?.unit||'冊'});for(const p of d.products){const l={hot:!!p.hot},it=item(p.code);for(const k of['new','sample'])l[k]=Math.max(0,(p[k]||0)-(v.m===M[0]?sold[p.code+'|'+k]||0:0));
+    if(p.price!==it.price)l.price=p.price;if(l.price!=null||(p.sprice??p.price)!==it.sprice)l.sprice=p.sprice??p.price;if(l.new+l.sample)e.lines[p.code]=l;else out.push(p.code)}}
+  save();go(v.m===M[2]?'items':'event');const li=a=>a.slice(0,15).join('、')+(a.length>15?` ほか${a.length-15}点`:'');
+  if(out.length||names.length)await tell('取り込みました',[out.length?`数が0なので、持っていく印を付けなかった商品が${out.length}点あります：${li(out)}\n補充して持っていくときは、数を入れてください。`:'',names.length?`品番が同じで商品名が違うため、台帳の名前を残した商品：${li(names)}`:''].filter(Boolean).join('\n\n'));else toast('取り込みました')},
+ async evNew(){const v=await ask({title:'新しいイベントを作る',ok:'作る',fields:[{id:'n',label:'イベント名',value:'',need:1},{id:'d',label:'開催日',type:'date',value:''},{id:'u',label:'数の単位（本とグッズの両方なら「点」）',options:UNITS,value:ev()?.unit||'冊'}]});if(!v)return;mk(v.n,{date:v.d,unit:v.u});save();go('event')},
+ async evCopy(){const o=ev(),v=await ask({title:`「${o.name}」をコピーして作る`,text:'商品、数、価格、お釣りをそのまま引き継ぎます。',ok:'作る',fields:[{id:'n',label:'新しいイベント名',value:'',need:1},{id:'d',label:'開催日',type:'date',value:''}]});if(!v)return;mk(v.n,{date:v.d,unit:o.unit,lines:structuredClone(o.lines),cash:{...o.cash}});save();go('event')},
+ async evDel(){const e=ev();if(!await ask({title:`「${e.name}」を削除しますか`,text:'このイベントの準備内容が消えます。商品台帳は残ります。',ok:'削除する',danger:true}))return;snap(`「${e.name}」を削除しました`);D.events=D.events.filter(x=>x!==e);D.cur=D.events.at(-1)?.id??null;save();draw()},
+ exp(){const e=ev(),open=Object.fromEntries(Object.entries(e.cash).filter(([,n])=>n));give(`レジ用_${e.name}_${e.date||today()}.json`,JSON.stringify({app:'model8-regi',v:1,event:{name:e.name.trim(),unit:e.unit,date:e.date},products:used(e),sales:[],cash:{open,close:{}}},null,1),'application/json');toast('レジ用ファイルを「ダウンロード」フォルダに保存しました')},
+ undo(){if(!U)return;D=JSON.parse(U.d);save();draw();toast('元に戻しました')},
+ async csvLoad(){const t=await pick('.csv,.txt,.tsv,.xlsx,.xls');if(t==null)return;review(t);if(!$('dlg').open)$('dlg').showModal()},
+ async clrItems(){const n=D.items.length,k=D.events.filter(e=>Object.keys(e.lines).length).length;const v=await ask({title:`台帳の商品 ${n}点をすべて消しますか`,text:`${k?`${k}件のイベントに入れた数も一緒に消えます。`:''}残しておきたいときは、先に「台帳を書き出す」で保存してください。`,ok:'すべて消す',danger:true,fields:D.events.length?[{id:'e',label:`イベント ${D.events.length}件（名前、日付、お釣り）も消す`,type:'checkbox',value:false}]:[]});if(!v)return;
+  snap(`台帳の商品 ${n}点${v.e?`とイベント ${D.events.length}件`:''}を消しました`);rmItems(D.items.map(p=>p.code));if(v.e){D.events=[];D.cur=null}save();draw()},
+ async clrLines(){const e=ev(),n=used(e).length,c=cashSum(e.cash);const v=await ask({title:`「${e.name}」に入れた数をすべて消しますか`,text:`持っていく商品 ${n}点の印、数、このイベントだけの価格が消えます。商品台帳は残ります。`,ok:'すべて消す',danger:true,fields:c?[{id:'c',label:`お釣り用の現金（${yen(c)}）も消す`,type:'checkbox',value:false}]:[]});if(!v)return;
+  snap(`「${e.name}」に入れた数を消しました`);e.lines={};if(v.c)e.cash={};save();draw()},
+ csvOut(){give(`商品台帳_${today()}.csv`,csv([HD.slice(0,5),...D.items.map(p=>[p.code,p.name,p.cat,p.price,p.sprice])]),'text/csv')},
+ saveAll(){D.saved=today();save();give(`準備ツールの控え_${today()}.json`,JSON.stringify(D,null,1),'application/json');draw();toast('控えを「ダウンロード」フォルダに保存しました')},
+ async loadAll(){const t=await pick('.json,application/json');if(t==null)return;let d;try{d=JSON.parse(t)}catch(e){}if(!okAll(d)){await tell('準備ツールの控えではありません',okReg(d)?'これはレジのファイルです。「1 商品台帳」の「レジの控えから取り込む」で開いてください。':'「全部をファイルに保存」で作ったファイル（準備ツールの控え_日付.json）を選んでください。');return}
+  if((D.items.length||D.events.length)&&!await ask({title:'いまの内容と入れ替えますか',text:`いまの台帳 ${D.items.length}点とイベント ${D.events.length}件は、このパソコンから消えます。`,ok:'入れ替える',danger:true}))return;snap('保存したファイルの内容に入れ替えました');D={...blank(),...d};save();draw();toast('読み込みました')}};
+async function edit(code){const p=item(code)||{code:'',name:'',cat:'一般',price:'',sprice:''},isNew=!item(code);
+ const v=await ask({title:isNew?'商品を追加':`${code} を編集`,ok:'保存する',fields:[{id:'code',label:isNew?'品番（ほかと重ならない短い記号。例：G1）':'品番（変更できません）',value:p.code,need:1,ro:!isNew},{id:'name',label:'商品名',value:p.name,need:1},{id:'cat',label:'区分（本、グッズなど。レジの絞り込みに使います）',value:p.cat},{id:'price',label:'定価（税込・円）',type:'number',value:p.price,need:1},{id:'sprice',label:'見本価格（円）。見本を売らないなら定価と同じ',type:'number',value:p.sprice}]});if(!v)return;
+ v.code=v.code.normalize('NFKC').trim();v.cat||='一般';if(isNew&&item(v.code)){await tell('同じ品番があります',`品番「${v.code}」は「${item(v.code).name}」で使っています。別の品番にしてください。`);return}
+ if(isNew&&!v.sprice)v.sprice=v.price;put(v);save();draw();toast('保存しました')}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('dialog'))return;const d=b.dataset;
+ if(d.tab)go(d.tab);else if(d.edit!=null)edit(d.edit);else if(d.act)ACT[d.act]();
+ else if(d.rm){const n=D.events.filter(x=>x.lines[d.rm]).length;if(await ask({title:`${d.rm} を削除しますか`,text:`「${item(d.rm).name}」を台帳から消します。${n?`\n${n}件のイベントの準備からも消えます。`:''}`,ok:'削除する',danger:true})){snap(`${d.rm} を削除しました`);rmItems([d.rm]);save();draw()}}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset,x=ev();
+ if(t.id==='find')return lines();
+ if(d.cash){x.cash[d.cash]=int(t.value);save();sums()}
+ else if(d.ev==='name'){x.name=t.value;save()}
+ else if(d.l&&t.type==='number'){const k=d.l,v=t.value===''?null:int(t.value);let l=x.lines[d.code];if(!l){if(!v)return;l=x.lines[d.code]={new:0,sample:0,hot:false};const r=t.closest('tr');r.className='on';r.querySelector('[data-l=on]').checked=true}
+  if(k==='new'||k==='sample')l[k]=v??0;else if(v==null)delete l[k];else l[k]=v;
+  if(k==='price')t.closest('tr').querySelector('[data-l=sprice]').placeholder=spr(item(d.code),{price:l.price});save();sums()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset,x=ev();
+ if(t.id==='cur'){D.cur=t.value;save();draw()}else if(t.id==='only'){only=t.checked;lines()}
+ else if(d.ev){x[d.ev]=t.value;save();draw()}
+ else if(d.l&&t.type==='checkbox'){const c=d.code;if(d.l==='on'){if(t.checked)x.lines[c]={new:0,sample:0,hot:false};else delete x.lines[c]}else{x.lines[c]??={new:0,sample:0,hot:false};x.lines[c].hot=t.checked}save();lines();sums()}});
+load();draw();
+}
+</script></body></html>
